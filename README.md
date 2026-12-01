@@ -7,7 +7,7 @@ Funciona en **Windows, Linux, Raspberry Pi OS y macOS**.
 
 El firmware del Opta está en el repo
 **[test-bench-proportional-valves-control](../test-bench-proportional-valves-control)**
-(sketch `arduino/opta_sensor_ethernet`).
+(sketch `arduino/opta_durabilidad`).
 
 ## Requisitos
 
@@ -49,78 +49,45 @@ pip install -r requirements.txt
    - macOS: Ajustes del Sistema → Red → Ethernet → Detalles → TCP/IP → Manualmente.
 3. Comprobar: `ping 192.168.10.2`.
 
-El Opta debe tener cargado el sketch `opta_sensor_ethernet` (IP 192.168.10.2, puerto 23).
+El Opta debe tener cargado el sketch `opta_durabilidad` (IP 192.168.10.2, puerto 23).
 
 ## Uso
 
-### Interfaz gráfica
+Prueba de durabilidad con el sketch `opta_durabilidad` (ciclos ON/OFF de una válvula en un slot):
 
 ```bash
 python main.py
 ```
 
-1. Revisar IP (`192.168.10.2`) y puerto (`23`) y presionar **Conectar**.
-2. Usar **Inicio**, **Pausa** y **Stop** para controlar la prueba. **Estadísticas** y
-   **Reiniciar** consultan o borran los datos del Opta.
-3. La pantalla muestra:
-   - el estado de la prueba (gris = detenido, verde = corriendo, ámbar = pausa,
-     rojo = paro de emergencia);
-   - si el sensor detecta, el número de detecciones y la duración de la última;
-   - el registro completo, igual que el monitor serie.
-4. **Guardar registro…** guarda el texto completo; **Guardar eventos CSV…** guarda una fila por
-   evento con la hora de la PC:
-
-```
-hora_pc,evento,numero,duracion_ms
-2026-11-05 10:15:02.123,ESTADO CORRIENDO,,
-2026-11-05 10:15:04.560,DETECTA,1,
-2026-11-05 10:15:05.750,libre,1,1190.0
-```
-
-El **paro de emergencia es solo el botón físico** del tablero; la interfaz únicamente muestra
-su estado.
-
-### Prueba de durabilidad
-
-Para el sketch `opta_durabilidad` (ciclos ON/OFF de una válvula en un slot):
-
-```bash
-python durabilidad.py
-```
-
 1. **Conectar**: la interfaz lee los parámetros del Opta y los muestra a la derecha.
-2. Ajustar los parámetros y presionar **Enviar al Opta** (solo en REPOSO). **Guardar archivo…** /
+2. Ajustar los parámetros y presionar **Enviar al Opta** (en REPOSO; durante la prueba solo se
+   envían `duty_on`, `frec_pwm`, `frec_ciclo` y `duty_ciclo`). **Guardar archivo…** /
    **Cargar archivo…** los guardan en JSON: el Opta vuelve a los valores de fábrica al reiniciarse.
-3. **PWM de la válvula**: el deslizador fija el ciclo de trabajo en ON (1–100 %); si la válvula
-   está encendida el cambio se aplica al momento. **Salida manual** (solo en REPOSO) deja P1
-   encendida fija para probar la salida, por ejemplo con un LED; se apaga sola con el paro o al
-   iniciar la prueba.
+3. **Salida P1 de la válvula** (cambios en vivo, también durante la prueba):
+   - **Duty en ON** (1–100 %): ancho de pulso del PWM mientras la válvula está encendida.
+   - **Frecuencia PWM** (15–55 Hz): frecuencia de ese PWM.
+   - **Ciclo ON/OFF por frecuencia** (15–55 Hz, así van las pruebas; de fábrica 15 Hz): la válvula
+     abre y cierra a esa frecuencia (fase ON = `duty_ciclo` %, 50 % de fábrica). Si se desmarca la
+     casilla, los ciclos usan `t_on` / `t_off`. Con el ciclo por frecuencia conviene dejar el duty
+     en 100 %: el PWM es de la misma frecuencia que el ciclo y un duty menor recortaría cada fase ON.
+   - **Salida manual** (solo en REPOSO): deja P1 encendida fija para probar la salida, por ejemplo
+     con un LED; se apaga sola con el paro o al iniciar la prueba.
 4. **Iniciar**: pide el **nombre del archivo** donde se guardarán los datos; después el Opta
    verifica, espera la válvula, purga y muestra la leyenda
    *Ajuste presión al valor deseado*; al terminar de ajustar, **Retirar leyenda**.
-5. Durante la prueba se ven el ciclo, la presencia de válvula, el paro y V / I / T
+5. **Sensor inductivo**: indica si detecta la válvula (verde = DETECTA). Sin detección no se puede
+   iniciar la prueba: colocar la válvula en el slot.
+6. Durante la prueba se ven el ciclo, el sensor inductivo, el paro y V / I / T
    ("—" = medición desactivada). Al terminar o fallar aparece *Cierre suministro neumático*.
-6. Los datos se guardan en `logs/<nombre>.csv` (una fila por ciclo registrado, fallas, cambios de
-   PWM y resultado). Si el nombre ya existe, se agregan al final. Si se cortó la energía:
+7. Los datos se guardan en `logs/<nombre>.csv` (una fila por ciclo registrado, fallas, cambios
+   en vivo y resultado). Si el nombre ya existe, se agregan al final. Si se cortó la energía:
    **Reanudar desde ciclo…** (pide el ciclo y el nombre; sugiere el del archivo anterior).
-
-### Terminal en consola
-
-Para ver los mensajes del Opta sin interfaz gráfica:
-
-```bash
-python main_terminal_tcp.py                  # usa 192.168.10.2:23
-python main_terminal_tcp.py 192.168.10.2 23
-```
-
-Escribir un comando (`i`, `p`, `s`, `e`, `r`, `c`, `h`) y presionar Enter. `Ctrl+C` para salir.
 
 ## Estructura
 
 ```
-main.py               Interfaz gráfica (Tkinter)
-main_terminal_tcp.py  Terminal TCP en consola
-durabilidad.py        Interfaz de la prueba de durabilidad
+main.py               Interfaz: prueba de durabilidad (Tkinter)
+conexion.py           Conexión TCP con el Opta
 requirements.txt      Dependencias de Python
 ```
 
@@ -128,7 +95,7 @@ requirements.txt      Dependencias de Python
 
 | Síntoma | Qué revisar |
 |---|---|
-| "No se pudo conectar" | Cable de red, IP fija de la PC y `ping 192.168.10.2`. Que el Opta tenga el sketch `opta_sensor_ethernet`. |
-| Conecta pero no aparece nada | Presionar Inicio o mandar `h`; algunas versiones registran la conexión hasta recibir el primer dato. |
-| Los indicadores no se actualizan | El Opta está en modo CSV; mandar `c` para volver a modo texto. |
+| "No se pudo conectar" | Cable de red, IP fija de la PC y `ping 192.168.10.2`. Que el Opta tenga el sketch `opta_durabilidad`. |
+| Conecta pero no aparece nada | Presionar **Estado**; el Opta registra la conexión hasta recibir el primer dato. |
+| "El sensor inductivo no detecta la válvula" | Colocar la válvula en el slot; el indicador debe ponerse verde (DETECTA). |
 | `No module named tkinter` | Instalar Tkinter según la tabla de requisitos. |
