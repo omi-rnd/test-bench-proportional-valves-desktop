@@ -26,3 +26,6 @@ desktop.ini
 .vscode/
 *.swp
 *.swo
+
+# ---------- Entregables generados por Claude ----------
+Claude outputs/

@@ -1,7 +1,7 @@
 # Dependencias de Python del banco de pruebas
 #
-# Por ahora los scripts (main.py, main_terminal_tcp.py) solo usan la
-# librería estándar de Python 3: tkinter, socket, threading, queue, csv, re.
+# Por ahora la interfaz (main.py, valvula_paso.py, conexion.py) solo usa la librería estándar de Python 3:
+# tkinter, socket, threading, queue, csv, json, re.
 # No hay paquetes que instalar con pip.
 #
 # tkinter viene con Python en Windows y con el instalador de python.org en macOS.
